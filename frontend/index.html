@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Resume Matcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-6">
+  <div class="max-w-3xl mx-auto bg-white p-6 rounded-xl shadow">
+    <h1 class="text-2xl font-bold mb-4 text-slate-800">AI Resume & Job Matcher</h1>
+
+    <label class="block font-semibold mb-1">Job Description</label>
+    <textarea id="jobDesc" rows="4" class="w-full border p-2 rounded mb-4"></textarea>
+
+    <label class="block font-semibold mb-1">Your Resume Text</label>
+    <textarea id="resumeText" rows="4" class="w-full border p-2 rounded mb-4"></textarea>
+
+    <button id="analyzeBtn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+      Analyze Match
+    </button>
+
+    <div id="resultBox" class="mt-6 p-4 bg-slate-50 border rounded hidden whitespace-pre-wrap"></div>
+  </div>
+
+  <script>
+    const btn = document.getElementById('analyzeBtn');
+    const resultBox = document.getElementById('resultBox');
+
+    btn.addEventListener('click', async () => {           //async () => { ... }: Marks the click handler as asynchronous so we can use await while waiting for the AI response.
+      const job_description = document.getElementById('jobDesc').value;
+      const resume_text = document.getElementById('resumeText').value;
+
+      btn.disabled = true;            //btn.disabled = true;: Prevents the user from accidentally double-clicking and sending two expensive AI requests.
+      btn.textContent = 'Analyzing...';
+      resultBox.classList.add('hidden');
+
+      try {
+        const res = await fetch('http://127.0.0.1:8000/api/analyze/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },      //Tells Django that the body we are sending is formatted as JSON.
+          body: JSON.stringify({ job_description, resume_text }),       //JSON.stringify({ job_description, resume_text }): Converts the JavaScript object into a JSON string whose keys match your DRF MatchAnalysisSerializer.
+        });
+
+        const data = await res.json();        //Converts Django's JSON response back into a JavaScript object so we can read data.ai_feedback.
+        resultBox.textContent = res.ok ? data.ai_feedback : JSON.stringify(data, null, 2);
+        resultBox.classList.remove('hidden');
+      } catch (err) {
+        resultBox.textContent = 'Error connecting to backend.';
+        resultBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analyze Match';
+      }
+    });
+  </script>
+</body>
+</html>
